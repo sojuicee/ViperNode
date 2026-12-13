@@ -1,54 +1,57 @@
 #pragma once
+#include "Food.h"
+#include "GridMap.h"
+#include "Snake.h"
+#include <cstdint>
+#include <optional>
+#include <random>
 
-#include <vector>
-#include "TitleScreen.h"
-#include "Stage.h"
-#include "Point.h"
-#include "UI.h"
-
-// Mac-Compatible Colors
-enum class ConsoleColor { Black, Red, Green, Yellow, Blue, Magenta, Cyan, White, BrightBlack, BrightRed, BrightGreen, BrightYellow, BrightBlue, BrightMagenta, BrightCyan, BrightWhite };
-
-enum class GameStates { TitleScreen, WaitOption, GamePlay, Quit };
-
-enum class KeyValues {
-    Enter       = 0x0D,
-    ArrowUp     = 0x48,
-    ArrowDown   = 0x50,
-    ArrowLeft   = 0x4B,
-    ArrowRight  = 0x4D
+enum class GameStatus { Playing, Paused, GameOver, Won };
+enum class Collision { None, Wall, Body };
+struct GameConfig {
+    int width = 45;
+    int height = 21;
+    int initialLength = 4; // Original head + three body pieces.
+    int foodLifetimeMs = 10000;
+    bool portals = true;
+    // Optional deterministic starting food (useful for tests and tutorials).
+    std::optional<Point> initialFood;
+};
+struct StepResult {
+    bool moved = false;
+    bool ate = false;
+    bool teleported = false;
+    bool foodRespawned = false;
+    Collision collision = Collision::None;
 };
 
-#define CONSOLEWIDTH    114
-#define CONSOLEHEIGHT   33
-
-#define GAMEERROR   -1
-#define SUCCESS     0
-#define BACKTOSTART 1
-
-class Game
-{
-private:
-    TitleScreen             ptrTitleScreen;
-    Stage* ptrStage;
-    GameStates              gameStates;
-
-    void setupConsoleWindow();
-    void prepareToCloseWindow();
-
+// Pure game engine: no terminal, real-time clock, sleeping or global state.
+class Game {
+    GameConfig config_;
+    GridMap grid_;
+    Snake snake_;
+    std::mt19937 rng_;
+    std::optional<Food> food_;
+    std::optional<Direction> pendingDirection_;
+    GameStatus status_ = GameStatus::Playing;
+    int score_ = 0;
+    int highScore_ = 0;
+    Collision collision_ = Collision::None;
+    void spawnFood();
 public:
-    // MOVED TO PUBLIC FOR UI ACCESS
-    static unsigned short   lastHiScorePoints; 
-    static const Point      StartScreenPoint;
-    static const Point      EndScreenPoint;
-
-    Game();
-    ~Game();
-    int run();
-    
-    static void setCursorPosition(int x, int y);
-    static void setCursorPosition(const Point& cursorCoordinate);
-    static char getCursorPositionData(const Point& cursorCoordinate);
-    static void setTextColors(ConsoleColor backgroundColor, ConsoleColor foregroundColor);
-    static void backToTitleScreenColors();
+    explicit Game(GameConfig config = {}, std::uint32_t seed = std::random_device{}());
+    void reset(); // Preserves session high score and PRNG state.
+    bool queueDirection(Direction direction) noexcept;
+    void togglePause() noexcept;
+    StepResult step(); // Exactly one logical movement tick; paused/finished = no-op.
+    int tickIntervalMs() const noexcept;
+    int level() const noexcept;
+    const Snake& snake() const noexcept { return snake_; }
+    const GridMap& grid() const noexcept { return grid_; }
+    const std::optional<Food>& food() const noexcept { return food_; }
+    GameStatus status() const noexcept { return status_; }
+    Collision collision() const noexcept { return collision_; }
+    int score() const noexcept { return score_; }
+    int highScore() const noexcept { return highScore_; }
+    bool portalsEnabled() const noexcept { return config_.portals; }
 };

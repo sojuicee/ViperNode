@@ -1,115 +1,86 @@
 #include "Game.h"
-#include <iostream>
-#include <thread>   // For sleep
-#include <chrono>
-#include <cstdlib>
+#include <algorithm>
+#include <array>
+#include <stdexcept>
 
-#ifdef _WIN32
-#include <conio.h>  // For _kbhit and _getch on Windows
-#else
-#include <termios.h>
-#include <unistd.h>
-#include <fcntl.h>
-#endif
-
-using namespace std;
-
-// Initialize static members
-unsigned short Game::lastHiScorePoints = 0;
-const Point Game::StartScreenPoint = {0, 0};
-const Point Game::EndScreenPoint = {CONSOLEWIDTH, CONSOLEHEIGHT};
-
-// Constructor
-Game::Game() {
-    ptrStage = nullptr;
-    gameStates = GameStates::TitleScreen;
-    setupConsoleWindow();
+namespace {
+// Original speed table, ordered from slowest to fastest (milliseconds).
+constexpr std::array<int, 17> speedTimes{260,225,190,160,130,110,90,80,70,63,56,51,46,43,40,39,38};
+constexpr int pointsPerLevel = 300;
 }
-
-// Destructor
-Game::~Game() {
-    if (ptrStage) delete ptrStage;
-    prepareToCloseWindow();
+Game::Game(GameConfig config, std::uint32_t seed)
+    : config_(config), grid_(config.width, config.height), rng_(seed) {
+    if (config_.initialLength < 1 || config_.initialLength >= config_.width || config_.foodLifetimeMs <= 0)
+        throw std::invalid_argument("Invalid initial length or food lifetime");
+    reset();
 }
-
-// Run the main game loop
-int Game::run() {
-    while (gameStates != GameStates::Quit) {
-        switch (gameStates) {
-            case GameStates::TitleScreen:
-                ptrTitleScreen.prepareTitleScreen();
-                gameStates = ptrTitleScreen.waitingForPlayerChoice() ? GameStates::GamePlay : GameStates::Quit;
-                break;
-
-            case GameStates::GamePlay:
-                if (!ptrStage) ptrStage = new Stage();
-                gameStates = (ptrStage->run() == BACKTOSTART) ? GameStates::TitleScreen : GameStates::Quit;
-                break;
-
-            default:
-                gameStates = GameStates::Quit;
-                break;
+void Game::reset() {
+    grid_.reset();
+    const Point head{std::max(config_.width / 2, config_.initialLength - 1), config_.height / 2};
+    snake_.reset(head, static_cast<std::size_t>(config_.initialLength));
+    for (const auto& piece : snake_.body()) grid_.occupy(piece.position);
+    status_ = GameStatus::Playing;
+    collision_ = Collision::None;
+    score_ = 0;
+    pendingDirection_.reset();
+    if (config_.initialFood) {
+        const auto p = *config_.initialFood;
+        if (!grid_.contains(p) || grid_.occupied(p)) throw std::invalid_argument("Initial food must be on a free cell");
+        food_ = Food{p, config_.foodLifetimeMs};
+    } else spawnFood();
+}
+void Game::spawnFood() {
+    if (const auto p = grid_.randomFree(rng_)) food_ = Food{*p, config_.foodLifetimeMs};
+    else { food_.reset(); status_ = GameStatus::Won; }
+}
+bool Game::queueDirection(Direction d) noexcept {
+    if (status_ != GameStatus::Playing || pendingDirection_ || d == snake_.direction() || opposite(d, snake_.direction()) || directionOffset(d) == Point{}) return false;
+    pendingDirection_ = d;
+    return true;
+}
+void Game::togglePause() noexcept {
+    if (status_ == GameStatus::Playing) { status_ = GameStatus::Paused; pendingDirection_.reset(); }
+    else if (status_ == GameStatus::Paused) status_ = GameStatus::Playing;
+}
+int Game::level() const noexcept {
+    return std::min(score_ / pointsPerLevel, static_cast<int>(speedTimes.size()) - 1) + 1;
+}
+int Game::tickIntervalMs() const noexcept { return speedTimes[static_cast<std::size_t>(level() - 1)]; }
+StepResult Game::step() {
+    StepResult result;
+    if (status_ != GameStatus::Playing) return result;
+    const int elapsed = tickIntervalMs();
+    const auto d = pendingDirection_.value_or(snake_.direction());
+    pendingDirection_.reset();
+    const auto raw = snake_.head() + directionOffset(d);
+    const auto next = config_.portals ? grid_.resolvePortal(raw) : raw;
+    const bool grow = food_ && next == food_->position;
+    if (!grid_.contains(next)) result.collision = Collision::Wall;
+    else if (grid_.occupied(next) && (grow || next != snake_.tail())) result.collision = Collision::Body;
+    if (result.collision != Collision::None) {
+        collision_ = result.collision;
+        status_ = GameStatus::GameOver;
+        return result; // Do not corrupt the last valid board.
+    }
+    // Change the list first, so a growth allocation failure leaves the grid intact.
+    const auto oldTail = snake_.tail();
+    snake_.move(next, d, grow);
+    if (!grow) grid_.release(oldTail);
+    grid_.occupy(next);
+    result.moved = true;
+    result.teleported = raw != next;
+    if (grow) {
+        result.ate = true;
+        score_ += Food::PointsPerFood;
+        highScore_ = std::max(score_, highScore_);
+        spawnFood();
+        result.foodRespawned = food_.has_value();
+    } else if (food_) {
+        food_->remainingMs -= elapsed;
+        if (food_->remainingMs <= 0) {
+            spawnFood();
+            result.foodRespawned = food_.has_value();
         }
     }
-    return SUCCESS;
-}
-
-// Cross-platform cursor positioning
-void Game::setCursorPosition(int x, int y) {
-#ifdef _WIN32
-    COORD coord;
-    coord.X = x;
-    coord.Y = y;
-    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
-#else
-    cout << "\033[" << y + 1 << ";" << x + 1 << "H"; // ANSI escape for macOS/Linux
-#endif
-}
-
-void Game::setCursorPosition(const Point& p) {
-    setCursorPosition(p.X(), p.Y());
-}
-
-// Get character at position (simplified, placeholder)
-char Game::getCursorPositionData(const Point&) {
-    return ' '; // Full implementation requires platform-specific code
-}
-
-// Cross-platform text colors (basic)
-void Game::setTextColors(ConsoleColor foreground, ConsoleColor background) {
-#ifdef _WIN32
-    // Windows console colors
-    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-    SetConsoleTextAttribute(hConsole, (WORD)(((int)background << 4) | (int)foreground));
-#else
-    // ANSI escape codes for macOS/Linux
-    int fg = (int)foreground;
-    int bg = (int)background;
-    cout << "\033[" << 30 + fg << ";" << 40 + bg << "m";
-#endif
-}
-
-// Reset colors to default
-void Game::backToTitleScreenColors() {
-#ifdef _WIN32
-    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), 7);
-#else
-    cout << "\033[0m";
-#endif
-}
-
-// Setup console window (optional, minimal for macOS/Linux)
-void Game::setupConsoleWindow() {
-    // On Windows: hide cursor or set size can be added
-    // On macOS/Linux: minimal required
-}
-
-// Prepare to close console (optional)
-void Game::prepareToCloseWindow() {
-#ifdef _WIN32
-    // Reset color before exit
-    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), 7);
-#else
-    cout << "\033[0m"; // Reset ANSI colors
-#endif
+    return result;
 }

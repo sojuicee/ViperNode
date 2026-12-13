@@ -1,104 +1,56 @@
-#include "../Headers/GridMap.h"
-#include <iostream>
-#include <cstdlib>
-#include <ctime>
-#include "../Headers/Game.h"
-#include "../Headers/Stage.h"
+#include "GridMap.h"
+#include <stdexcept>
 
-using namespace std;
-
-// Initialize static boundary variables (defaults)
-Point GridMap::startMovePosition = {10, 6};
-Point GridMap::endMovePosition = {100, 28};
-Point GridMap::upperPortalPosition = {0, 0};
-Point GridMap::lowerPortalPosition = {0, 0};
-const ConsoleColor GridMap::BorderColor = ConsoleColor::White;
-
-// Constructor
-GridMap::GridMap(UI& ref) : ui(ref) {
-    // Create a new Snake object on the heap
-    snake = new Snake(ui);
-    // Seed the random number generator for random food positions
-    srand(static_cast<unsigned int>(time(nullptr))); 
+GridMap::GridMap(int width, int height) : width_(width), height_(height) {
+    if (width < 5 || height < 3 || width > 200 || height > 200)
+        throw std::invalid_argument("Grid must be 5..200 columns and 3..200 rows");
+    const auto count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+    index_.resize(count);
+    free_.reserve(count);
+    reset();
 }
-
-// Destructor
-GridMap::~GridMap() {
-    // Free the memory used by the snake to prevent leaks
-    if (snake) delete snake;
+std::size_t GridMap::id(Point p) const noexcept {
+    return static_cast<std::size_t>(p.Y()) * static_cast<std::size_t>(width_) + static_cast<std::size_t>(p.X());
 }
-
-// Draws the static walls of the arena
-void GridMap::drawGrid() {
-    // Set color for the borders
-    Game::setTextColors(BorderColor, Stage::BackgroundColor);
-
-    // Draw Top and Bottom horizontal lines
-    for (int x = startMovePosition.X(); x <= endMovePosition.X(); ++x) {
-        Game::setCursorPosition(x, startMovePosition.Y());
-        cout << "-";
-        Game::setCursorPosition(x, endMovePosition.Y());
-        cout << "-";
+bool GridMap::contains(Point p) const noexcept {
+    return p.X() >= 0 && p.X() < width_ && p.Y() >= 0 && p.Y() < height_;
+}
+bool GridMap::occupied(Point p) const {
+    if (!contains(p)) throw std::out_of_range("Grid position outside board");
+    return index_[id(p)] == occupiedMarker;
+}
+void GridMap::reset() {
+    free_.clear();
+    for (int y = 0; y < height_; ++y)
+        for (int x = 0; x < width_; ++x) {
+            const Point p{x, y};
+            index_[id(p)] = free_.size();
+            free_.push_back(p);
+        }
+}
+void GridMap::occupy(Point p) {
+    if (occupied(p)) throw std::logic_error("Cell already occupied");
+    const auto slot = index_[id(p)];
+    const auto last = free_.back();
+    free_[slot] = last;
+    index_[id(last)] = slot;
+    free_.pop_back();
+    index_[id(p)] = occupiedMarker;
+}
+void GridMap::release(Point p) {
+    if (!occupied(p)) throw std::logic_error("Cell already free");
+    index_[id(p)] = free_.size();
+    free_.push_back(p);
+}
+std::optional<Point> GridMap::randomFree(std::mt19937& rng) const {
+    if (free_.empty()) return std::nullopt;
+    std::uniform_int_distribution<std::size_t> pick(0, free_.size() - 1);
+    return free_[pick(rng)];
+}
+Point GridMap::resolvePortal(Point next) const noexcept {
+    if (next.X() == portalX()) {
+        if (next.Y() == -1) return {portalX(), height_ - 1};
+        if (next.Y() == height_) return {portalX(), 0};
     }
-
-    // Draw Left and Right vertical lines
-    for (int y = startMovePosition.Y(); y <= endMovePosition.Y(); ++y) {
-        Game::setCursorPosition(startMovePosition.X(), y);
-        cout << "|";
-        Game::setCursorPosition(endMovePosition.X(), y);
-        cout << "|";
-    }
-
-    drawPortals(); // Draw the magical portals
-}
-
-// Calculates and draws the portals (teleporters)
-void GridMap::drawPortals() {
-    // Calculate middle X coordinate
-    int midX = (startMovePosition.X() + endMovePosition.X()) / 2;
-    
-    // Place portals at the top and bottom center
-    upperPortalPosition = { midX, startMovePosition.Y() };
-    lowerPortalPosition = { midX, endMovePosition.Y() };
-    
-    // Draw them
-    Game::setCursorPosition(upperPortalPosition);
-    cout << "O"; 
-    Game::setCursorPosition(lowerPortalPosition);
-    cout << "O"; 
-}
-
-// The main loop for the ACTUAL gameplay (while playing)
-int GridMap::run() {
-    bool gameOver = false;
-
-    // Ensure snake knows the map size
-    snake->setupMovementBoundaries();
-
-    // GAME LOOP: Keep running until game over
-    while (!gameOver) {
-        // processesGameplay() returns false if snake dies
-        // The ! negates it, so gameOver becomes true if snake dies
-        gameOver = !snake->processesGameplay(); 
-        
-        // Small delay to prevent CPU usage spike (though Snake controls speed too)
-        this_thread::sleep_for(chrono::milliseconds(10)); 
-    }
-
-    // If we break the loop, we died
-    showGameOver();
-    
-    // Pause for 2 seconds so player sees "Game Over"
-    this_thread::sleep_for(chrono::seconds(2));
-    
-    return BACKTOSTART; // Tell Game.cpp to go back to Title Screen
-}
-
-// Display the Game Over text
-void GridMap::showGameOver() {
-    Game::setTextColors(ConsoleColor::Red, Stage::BackgroundColor);
-    // Calculate center of screen to print text
-    Game::setCursorPosition((startMovePosition.X() + endMovePosition.X()) / 2 - 5,
-                            (startMovePosition.Y() + endMovePosition.Y()) / 2);
-    cout << "GAME OVER!";
+    return next;
 }
