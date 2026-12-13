@@ -1,5 +1,6 @@
 # v1.4.1 — Branding and source readability
 
+- Updated release labels and web footer credit to @joshoucreates_, retaining original attribution.
 - Added a favicon and included it in the offline asset list.
 - Reformatted source and added editor/formatter settings. No intended gameplay changes.
 

@@ -1,0 +1,98 @@
+name: Cross-platform build and test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (Windows/Linux)
+        if: runner.os != 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Configure universal macOS build
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: POSIX interactive smoke test
+        if: runner.os != 'Windows'
+        run: python3 Tests/ConsoleSmoke.py ./build/ViperNode
+      - name: Package Windows console build
+        if: runner.os == 'Windows'
+        run: python Scripts/package_native.py windows build/Release/ViperNode.exe
+      - name: Package macOS console build
+        if: runner.os == 'macOS'
+        run: python3 Scripts/package_native.py macos build/ViperNode
+      - name: Upload Windows executable
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViperNode-Windows
+          path: native-packages/ViperNode-v1.4.1-windows.zip
+          if-no-files-found: error
+      - name: Upload macOS archive
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViperNode-macOS
+          path: native-packages/ViperNode-v1.4.1-macos.zip
+          if-no-files-found: error
+  web:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build WebAssembly with Emscripten
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.7
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.7
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          python Scripts/build_web.py
+      - name: Test JavaScript adapter and actual WASM module
+        run: |
+          python Tests/WebReleaseTests.py
+          node Tests/WebClientTests.mjs
+          node Tests/PreferencesTests.mjs
+          node Tests/WebWasmSmoke.mjs build-web
+      - name: Fetch Windows native archive
+        uses: actions/download-artifact@v4
+        with:
+          name: ViperNode-Windows
+          path: native-packages
+      - name: Fetch macOS native archive
+        uses: actions/download-artifact@v4
+        with:
+          name: ViperNode-macOS
+          path: native-packages
+      - name: Attach downloads to site
+        run: python Scripts/attach_downloads.py
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium webkit
+      - name: Test desktop and mobile browser UI
+        run: python Tests/WebBrowserSmoke.py --directory build-web --webkit
+      - name: Upload tested static web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViperNode-Web
+          path: build-web/
+          if-no-files-found: error

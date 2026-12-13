@@ -1,0 +1,7 @@
+build*/
+native-packages/
+node_modules/
+*.wasm
+*.png
+*.ico
+Web/engine.mjs
