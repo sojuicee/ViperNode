@@ -13,6 +13,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 using Ms = std::chrono::milliseconds;
 volatile std::sig_atomic_t interrupted = 0;
+#ifndef _WIN32
 void onSignal(int) { interrupted = 1; }
 
 // Restore previous handlers on scope exit, just as Terminal restores settings.
@@ -32,14 +33,16 @@ public:
         if (oldTstp_ != SIG_ERR) std::signal(SIGTSTP, oldTstp_);
     }
 };
+#endif
 
 std::string menu(bool start, int high) {
     std::ostringstream out;
-    out << "\x1b[1;36mCONSOLE SNAKE v1.1\x1b[0m\x1b[K\n\x1b[K\n"
+    out << "\x1b[1;36mVIPERNODE v1.1.1\x1b[0m\x1b[K\n\x1b[K\n"
         << (start ? "> " : "  ") << "Start game\x1b[K\n"
         << (!start ? "> " : "  ") << "Exit\x1b[K\n\x1b[K\n"
         << "Session high score: " << high << "\x1b[K\n"
-        << "W/S or arrows | Enter to select | Q quit\x1b[K\n";
+        << "W/S or arrows | Enter to select | Q quit\x1b[K\n"
+        << "Based on ConsoleSnake by SmartBoy-BR\x1b[K\n";
     return out.str();
 }
 std::string gameFrame(const Game& game) {
@@ -54,7 +57,7 @@ std::string gameFrame(const Game& game) {
     auto border = std::string(static_cast<std::size_t>(grid.width()), '-');
     if (game.portalsEnabled()) border[static_cast<std::size_t>(grid.portalX())] = 'O';
     std::ostringstream out;
-    out << "\x1b[1;36mCONSOLE SNAKE\x1b[0m\x1b[K\n"
+    out << "\x1b[1;36mVIPERNODE\x1b[0m\x1b[K\n"
         << "Score " << game.score() << " | Best " << game.highScore() << " | Level " << game.level() << "\x1b[K\n"
         << '+' << border << "+\x1b[K\n";
     for (const auto& row : cells) {
@@ -86,7 +89,9 @@ std::string gameFrame(const Game& game) {
 
 int runConsoleApp() {
     interrupted = 0;
+#ifndef _WIN32
     SignalGuard signals;
+#endif
     Terminal terminal;
     auto [columns, rows] = terminal.size();
     if (columns < 48 || rows < 14) throw std::runtime_error("Resize terminal to at least 48 columns by 14 rows and try again.");

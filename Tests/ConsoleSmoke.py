@@ -31,11 +31,14 @@ def run(binary, signal_exit=False):
         pending = pending.split(marker, 1)[1]
 
     try:
+        expect(b'VIPERNODE v1.1.1')
         expect(b'Start game')
+        expect(b'Based on ConsoleSnake by SmartBoy-BR')
         if signal_exit:
             proc.send_signal(signal.SIGINT)
         else:
             os.write(master, b'\r')
+            expect(b'VIPERNODE')
             expect(b'Score 0 | Best 0 | Level 1')
             os.write(master, b'p')
             expect(b'PAUSED')
@@ -63,7 +66,7 @@ def run(binary, signal_exit=False):
 
 
 if __name__ == '__main__':
-    binary = sys.argv[1] if len(sys.argv) > 1 else './build/ConsoleSnake'
+    binary = sys.argv[1] if len(sys.argv) > 1 else './build/ViperNode'
     run(binary)
     run(binary, signal_exit=True)
     print('Interactive menu, movement, pause, restart, game over, quit, signal and terminal restoration passed.')

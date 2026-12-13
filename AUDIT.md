@@ -1,4 +1,6 @@
-# ConsoleSnake v1.1.0 — Technical audit
+# ViperNode — Historical v1.1.0 technical audit
+
+This report records the original v1.1.0 repair under the former name ConsoleSnake. The project was renamed ViperNode in v1.1.1. The upstream reference is SmartBoy-BR/ConsoleSnake. See `CREDITS.md` for provenance and licensing limitations. Version 1.1.1 supersedes its platform-support limitation by adding a Win32 terminal backend. See `CHANGELOG.md` and `README.md` for the current implementation and verification status. The historical v1.1.0 results below are retained for traceability.
 
 ## Scope
 
