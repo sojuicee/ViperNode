@@ -18,27 +18,29 @@ enum class Key { Up, Down, Left, Right, Enter, Pause, Quit, Restart, Undo, End }
 
 // Stateful decoder handles ANSI arrow sequences split across reads.
 class KeyDecoder {
-    int state_ = 0;
+  int state_ = 0;
+
 public:
-    std::vector<Key> feed(const std::string& bytes);
+  std::vector<Key> feed(const std::string &bytes);
 };
 class Terminal {
 #ifdef _WIN32
-    HANDLE input_ = INVALID_HANDLE_VALUE;
-    HANDLE output_ = INVALID_HANDLE_VALUE;
-    DWORD savedInput_ = 0;
-    DWORD savedOutput_ = 0;
+  HANDLE input_ = INVALID_HANDLE_VALUE;
+  HANDLE output_ = INVALID_HANDLE_VALUE;
+  DWORD savedInput_ = 0;
+  DWORD savedOutput_ = 0;
 #else
-    termios saved_{};
+  termios saved_{};
 #endif
-    bool active_ = false;
-    KeyDecoder decoder_;
+  bool active_ = false;
+  KeyDecoder decoder_;
+
 public:
-    Terminal();
-    ~Terminal();
-    Terminal(const Terminal&) = delete;
-    Terminal& operator=(const Terminal&) = delete;
-    std::pair<int,int> size() const noexcept;
-    std::vector<Key> readKeys(int timeoutMs);
-    void draw(const std::string& frame) const;
+  Terminal();
+  ~Terminal();
+  Terminal(const Terminal &) = delete;
+  Terminal &operator=(const Terminal &) = delete;
+  std::pair<int, int> size() const noexcept;
+  std::vector<Key> readKeys(int timeoutMs);
+  void draw(const std::string &frame) const;
 };

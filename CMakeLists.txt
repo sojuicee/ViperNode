@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ViperNode VERSION 1.2.0 LANGUAGES CXX)
+project(ViperNode VERSION 1.4.1 LANGUAGES CXX)
 
 option(VIPERNODE_BUILD_CONSOLE "Build the native terminal application" ON)
 option(VIPERNODE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
@@ -29,7 +29,7 @@ function(vipernode_target_options target)
     endif()
 endfunction()
 
-add_library(vipernode_core STATIC Sources/Game.cpp Sources/Snake.cpp Sources/GridMap.cpp)
+add_library(vipernode_core STATIC Sources/Game.cpp Sources/Snake.cpp Sources/GridMap.cpp Sources/Pathfinding.cpp)
 target_include_directories(vipernode_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Headers")
 vipernode_target_options(vipernode_core)
 
@@ -66,4 +66,22 @@ if(BUILD_TESTING AND VIPERNODE_BUILD_CONSOLE AND WIN32)
     vipernode_target_options(vipernode_windows_terminal_tests)
     add_test(NAME vipernode_windows_terminal_tests COMMAND vipernode_windows_terminal_tests)
     set_tests_properties(vipernode_windows_terminal_tests PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 15)
+endif()
+
+# The same bridge is built natively for integration tests and by em++ for the web.
+add_library(vipernode_web_bridge STATIC Sources/WebBridge.cpp)
+target_link_libraries(vipernode_web_bridge PUBLIC vipernode_core)
+vipernode_target_options(vipernode_web_bridge)
+if(BUILD_TESTING)
+    add_executable(vipernode_bridge_tests Tests/WebBridgeTests.cpp)
+    target_link_libraries(vipernode_bridge_tests PRIVATE vipernode_web_bridge)
+    vipernode_target_options(vipernode_bridge_tests)
+    add_test(NAME vipernode_bridge_tests COMMAND vipernode_bridge_tests)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(vipernode_path_tests Tests/PathfindingTests.cpp)
+    target_link_libraries(vipernode_path_tests PRIVATE vipernode_core)
+    vipernode_target_options(vipernode_path_tests)
+    add_test(NAME vipernode_path_tests COMMAND vipernode_path_tests)
 endif()

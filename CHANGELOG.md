@@ -1,4 +1,27 @@
+# v1.4.1 — Branding and source readability
+
+- Added a favicon and included it in the offline asset list.
+- Reformatted source and added editor/formatter settings. No intended gameplay changes.
+
+# v1.4.0 — Advanced Web & DSA Edition
+
+- C++ BFS pathfinding on the grid graph, portal edges, path reconstruction and reachable-area fallback.
+- Autopilot and optional route visualization; assisted rounds are practice.
+- Four themes, sound effects, food/score animations, reduced-motion support, mobile swipe controls.
+- Local settings and ranked-score persistence; installable PWA and offline cache.
+- Native Windows/macOS archive packaging and download availability index.
+- Updated student guide, README and browser/native CI tests.
+- Source release only: WebAssembly, browser/PWA and native target verification pending.
+
 # ViperNode changelog
+
+## v1.3.0 - Web Application
+
+- Added a responsive HTML/CSS/Canvas interface with desktop keyboard and touch controls, score display, pause, undo, restart and session leaderboard.
+- Added a C-compatible bridge and JavaScript adapter for Emscripten WebAssembly. The existing C++ game engine and custom DSA structures are unchanged.
+- Added a Python web build helper, Node client and WASM tests, and Playwright browser smoke tests. Extended CI to build and test the web edition and upload the compiled static site.
+- Updated README, web build guide, learning notes, console version and attribution.
+- Native and JavaScript unit checks passed. Actual WebAssembly compilation and browser verification are pending because Emscripten and local browser access were unavailable. No compiled `.wasm` is included in this source release.
 
 ## v1.2.0 - DSA enhancement
 

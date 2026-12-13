@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Play ViperNode, a classic Snake game powered by C++ data structures and WebAssembly.">
+    <meta name="theme-color" content="#101713">
+    <title>ViperNode | Snake, re-engineered</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 40 40" width="36" height="36">
+          <rect x="2" y="2" width="36" height="36" rx="10" fill="#b5f477"/>
+          <path d="M10 11l10 17 10-17M20 28v5" fill="none" stroke="#15211a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="11" r="2.6" fill="#15211a"/>
+          <circle cx="30" cy="11" r="2.6" fill="#15211a"/>
+        </svg>
+        <div>
+          <strong>ViperNode</strong>
+          <small>ARCADE / DSA</small>
+        </div>
+      </div>
+      <nav aria-label="Main navigation">
+        <a href="#play">Play</a>
+        <a href="#learn">How it works</a>
+        <a href="#downloads">Get the app</a>
+        <span class="version">v1.4.1</span>
+      </nav>
+    </header>
+    <main id="play" class="wrap">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">CLASSIC ARCADE / WEB EDITION</p>
+          <h1>Every move matters.</h1>
+          <p>Eat, grow, and navigate the grid. Real C++ algorithms power every move.</p>
+        </div>
+        <div class="engine-badge">
+          <span id="engine-dot" class="dot"></span>
+          <span id="engine-status">Loading C++ engine…</span>
+        </div>
+      </section>
+      <div class="dashboard">
+        <section class="game-panel panel" aria-label="Game">
+          <div class="stats">
+            <div>
+              <span>SCORE</span>
+              <strong id="score">0</strong>
+            </div>
+            <div>
+              <span>BEST</span>
+              <strong id="best">0</strong>
+            </div>
+            <div>
+              <span>LEVEL</span>
+              <strong id="level">01</strong>
+            </div>
+            <div>
+              <span>LENGTH</span>
+              <strong id="length">4</strong>
+            </div>
+          </div>
+          <div class="arena" id="arena">
+            <canvas id="board" width="900" height="420" role="img" aria-label="Snake game board"></canvas>
+            <div class="overlay" id="overlay">
+              <div class="overlay-content">
+                <p class="eyebrow" id="overlay-tag">VIPERNODE / WEB</p>
+                <h2 id="overlay-title">Loading engine</h2>
+                <p id="overlay-text">Preparing the C++ game engine.</p>
+                <div class="overlay-actions">
+                  <button class="primary" id="overlay-primary" disabled>Loading…</button>
+                  <button class="secondary" id="overlay-secondary" hidden>Undo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="game-meta">
+            <span class="mode" id="mode">Ranked round</span>
+            <span class="food-label">Food lifetime <span id="food-time">—</span></span>
+            <progress id="food-progress" max="10000" value="0" aria-label="Food remaining time"></progress>
+            <span class="speed" id="speed">260 ms / move</span>
+          </div>
+          <div class="actions">
+            <button id="pause" class="secondary" disabled>Pause <kbd>P</kbd></button>
+            <button id="undo" class="secondary" disabled>Undo <span id="undo-count">0</span> <kbd>U</kbd></button>
+            <button id="restart" class="secondary" disabled>Restart <kbd>R</kbd></button>
+            <button id="auto" class="secondary" aria-pressed="false" disabled>Autopilot <span id="auto-state">Off</span></button>
+            <button id="finish" class="secondary" hidden>Save score</button>
+          </div>
+          <div class="touch-controls" aria-label="Direction controls">
+            <button class="up" data-dir="0" aria-label="Move up" disabled>↑</button>
+            <button class="left" data-dir="2" aria-label="Move left" disabled>←</button>
+            <button class="down" data-dir="1" aria-label="Move down" disabled>↓</button>
+            <button class="right" data-dir="3" aria-label="Move right" disabled>→</button>
+          </div>
+          <p id="path-status" class="small muted" hidden></p>
+          <p class="small muted touch-hint">Swipe the board or tap the arrows to steer.</p>
+          <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+        </section>
+        <aside class="sidebar">
+          <section class="panel side-panel">
+            <div class="section-head">
+              <h2>Leaderboard</h2>
+              <span class="tag">ON DEVICE</span>
+            </div>
+            <p class="muted small">Top 10 completed ranked rounds.</p>
+            <ol id="leaderboard" class="leaderboard"></ol>
+            <p id="empty-leaderboard" class="empty">No scores yet. Finish a ranked round to get on the board.</p>
+            <p class="small muted">Scores stay on this browser or installed app. Undo and autopilot make a round practice.</p>
+          </section>
+          <section class="panel side-panel settings" id="settings">
+            <h2>Settings</h2>
+            <label for="theme">Theme</label>
+            <select id="theme">
+              <option value="forest">Forest</option>
+              <option value="midnight">Midnight</option>
+              <option value="rose">Rose</option>
+              <option value="classic">Classic light</option>
+            </select>
+            <label class="setting"><span>Sound effects</span><input type="checkbox" id="sound"></label>
+            <label class="setting"><span>Animations</span><input type="checkbox" id="animations"></label>
+            <label class="setting"><span>Show autopilot route</span><input type="checkbox" id="showPath"></label>
+            <button class="secondary" id="clear-scores" disabled>Clear saved scores</button>
+            <p id="storage-status" class="small muted" role="status"></p>
+          </section>
+          <section class="panel side-panel">
+            <div class="section-head">
+              <h2>Controls</h2>
+            </div>
+            <dl class="control-list">
+              <div>
+                <dt>Move</dt>
+                <dd><kbd>W A S D</kbd> <span>or arrows</span></dd>
+              </div>
+              <div>
+                <dt>Pause / resume</dt>
+                <dd><kbd>P</kbd> <kbd>Space</kbd></dd>
+              </div>
+              <div>
+                <dt>Undo</dt>
+                <dd><kbd>U</kbd></dd>
+              </div>
+              <div>
+                <dt>Restart</dt>
+                <dd><kbd>R</kbd></dd>
+              </div>
+            </dl>
+            <div class="legend">
+              <span><i class="swatch snake"></i>Snake</span>
+              <span><i class="swatch food"></i>Food</span>
+              <span><i class="swatch portal"></i>Portal</span>
+            </div>
+            <p class="small muted">Food gives 50 points. The speed increases every 300. Top and bottom portals connect; all other walls end the round.</p>
+          </section>
+        </aside>
+      </div>
+      <section id="learn" class="learn">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">BUILT TO LEARN</p>
+            <h2>Data structures in action.</h2>
+          </div>
+          <p class="muted small">The same C++ engine runs in the terminal and browser.</p>
+        </div>
+        <div class="learn-grid">
+          <article class="panel">
+            <span class="concept-num">01 / DLL</span>
+            <h3>Doubly linked list</h3>
+            <p>The snake is a chain of connected nodes. Reusing its tail as the new head makes each normal move constant time.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">02 / FIFO</span>
+            <h3>Queue</h3>
+            <p>Two upcoming turns wait in line. The earliest accepted turn is processed first.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">03 / LIFO</span>
+            <h3>Stack</h3>
+            <p>Up to 32 moves are remembered. Undo takes back the latest move first.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">04 / SORT</span>
+            <h3>Insertion sort</h3>
+            <p>New scores slide into their correct position on the local leaderboard.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">05 / GRAPH</span>
+            <h3>Grid graph</h3>
+            <p>Each cell is a vertex. Legal moves connect neighboring vertices, including portals.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">06 / BFS</span>
+            <h3>Breadth-first search</h3>
+            <p>A FIFO worklist explores nearby cells first to find a shortest route on the current board.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">07 / PATH</span>
+            <h3>Path reconstruction</h3>
+            <p>Parent links reconstruct the route from food to the head. Autopilot replans every move.</p>
+          </article>
+          <article class="panel">
+            <span class="concept-num">08 / FLOOD</span>
+            <h3>Reachable area</h3>
+            <p>If food is unreachable, the engine compares available space after legal moves. Survival is not guaranteed.</p>
+          </article>
+        </div>
+        <p class="muted small">Also used: arrays, vectors, direct addressing, swap-and-pop, randomized food selection, and collision detection. See the DSA guide in the source package for the full breakdown.</p>
+      </section>
+      <section id="downloads" class="learn">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">PLAY ANYWHERE</p>
+            <h2>Get ViperNode.</h2>
+          </div>
+        </div>
+        <div class="download-grid">
+          <article class="panel side-panel">
+            <h3>Install web app</h3>
+            <p>Play on Windows, Mac, iPhone, iPad or Android without a compiler. Once cached, the game can work offline.</p>
+            <button id="install" class="primary">Install ViperNode</button>
+            <p id="install-status" class="small muted" role="status">Installation depends on your browser.</p>
+            <details>
+              <summary>Installation instructions</summary>
+              <p><strong>iPhone / iPad:</strong> Safari → Share → Add to Home Screen. Enable Open as Web App if offered.</p>
+              <p><strong>Android:</strong> Chrome menu → Install app or Add to Home screen.</p>
+              <p><strong>Windows / macOS:</strong> Chrome or Edge install menu. On supported macOS Safari, File → Add to Dock.</p>
+            </details>
+            <p id="offline-status" class="small muted" role="status"></p>
+          </article>
+          <article class="panel side-panel">
+            <h3>Native console downloads</h3>
+            <p>Prebuilt console editions for Windows and Mac. No compiler required. These are separate from the graphical web app.</p>
+            <div id="native-downloads" class="download-links"></div>
+            <p id="download-status" class="small muted" role="status">Checking build availability…</p>
+            <p class="small muted">Native macOS builds may require signing and notarization before general distribution. Mobile uses the web app, not an APK or IPA.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>ViperNode v1.4.1 · created by @joshoucreates_</span>
+      <span>Adapted from <a href="https://github.com/SmartBoy-BR/ConsoleSnake" target="_blank" rel="noopener noreferrer">ConsoleSnake by SmartBoy-BR</a> · <a href="CREDITS.md">Credits</a></span>
+    </footer>
+    <noscript>
+      <p class="noscript">Enable JavaScript to load the C++ WebAssembly engine.</p>
+    </noscript>
+  </body>
+</html>

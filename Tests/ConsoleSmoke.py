@@ -31,7 +31,7 @@ def run(binary, signal_exit=False):
         pending = pending.split(marker, 1)[1]
 
     try:
-        expect(b'VIPERNODE v1.2.0')
+        expect(b'VIPERNODE v1.4.1')
         expect(b'Start game')
         expect(b'Based on ConsoleSnake by SmartBoy-BR')
         if signal_exit:

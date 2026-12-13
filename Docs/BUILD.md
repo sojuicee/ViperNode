@@ -35,7 +35,7 @@ For a single-configuration generator such as MinGW Makefiles, the executable may
 For MSVC without CMake, open the x64 Native Tools Command Prompt and run:
 
 ```bat
-cl /nologo /std:c++17 /EHsc /O2 /MT /W4 /IHeaders Sources\main.cpp Sources\ConsoleApp.cpp Sources\Terminal.cpp Sources\Game.cpp Sources\GridMap.cpp Sources\Snake.cpp /Fe:ViperNode.exe
+cl /nologo /std:c++17 /EHsc /O2 /MT /W4 /IHeaders Sources\main.cpp Sources\ConsoleApp.cpp Sources\Terminal.cpp Sources\Game.cpp Sources\GridMap.cpp Sources\Snake.cpp Sources\Pathfinding.cpp /Fe:ViperNode.exe
 ViperNode.exe
 ```
 
@@ -55,7 +55,7 @@ cmake --build build-sanitize
 ctest --test-dir build-sanitize --output-on-failure
 ```
 
-The included `.github/workflows/build.yml` builds and tests on Windows, macOS and Linux. Once you have permission to share the adapted code, push it to your GitHub repository and open Actions. After a successful Windows job, download the `ViperNode-Windows` artifact. The MSVC build is configured to link its runtime statically. Verify the executable on the target Windows PC before sending it to your instructor, along with the source and attribution. The source ZIP itself does not contain a Windows executable.
+The included `.github/workflows/build.yml` builds and tests on Windows, macOS and Linux. Once you have permission to share the adapted code, push it to your GitHub repository and open Actions. After a successful Windows job, download the `ViperNode-Windows` artifact (contains a native ZIP). The `ViperNode-macOS` artifact contains an unsigned universal console build. The MSVC build is configured to link its runtime statically. Verify the executable on the target Windows PC before sending it to your instructor, along with the source and attribution. The source ZIP itself does not contain a Windows executable.
 
 ## Troubleshooting
 
@@ -63,11 +63,11 @@ The included `.github/workflows/build.yml` builds and tests on Windows, macOS an
 - Build folder errors: use a fresh folder name if the previous build used another generator or compiler.
 - Terminal too small: enlarge the window and restart. The board adapts at startup, not while playing.
 - Quit normally with Q or Ctrl+C to restore console modes. Forced termination can bypass cleanup.
-- Scores are session-only, and the leaderboard excludes practice rounds.
+- Console scores are session-only, and the leaderboard excludes practice rounds.
 
 ## Engine-only build
 
-For a future browser frontend, the core library can be built without platform terminal dependencies:
+The core library and C++ web bridge can be built without platform terminal dependencies:
 
 ```sh
 cmake -S . -B build-core -DVIPERNODE_BUILD_CONSOLE=OFF
@@ -75,4 +75,4 @@ cmake --build build-core
 ctest --test-dir build-core --output-on-failure
 ```
 
-The C++ engine can be used by another frontend through `Game`, `queueDirection()`, `step()`, `undo()`, `finishRound()` and its read-only accessors. No WebAssembly build is included yet.
+The C++ engine can be used by another frontend through `Game`, `queueDirection()`, `step()`, `undo()`, `finishRound()` and its read-only accessors. For WebAssembly compilation and the browser interface, see [WEB.md](WEB.md).

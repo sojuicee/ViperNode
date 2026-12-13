@@ -1,8 +1,8 @@
 # Learn DSA with ViperNode
 
-Version 1.2.0 | Student learning notes
+Version 1.4.1 | Student learning notes
 
-DSA stands for Data Structures and Algorithms. A data structure organizes information. An algorithm is a sequence of steps that solves a problem. ViperNode uses both to control the snake, handle keyboard input, undo moves and rank scores.
+DSA stands for Data Structures and Algorithms. A data structure organizes information. An algorithm is a sequence of steps that solves a problem. ViperNode uses both to control the snake, handle keyboard input, undo moves and rank scores. Both the terminal and web editions use the same handwritten C++ data structures. WebAssembly runs those C++ algorithms in the browser; JavaScript only connects controls and renders snapshots.
 
 ## 1. Doubly linked list: the snake
 
@@ -131,7 +131,7 @@ Total engine space is O(N + n + h + q + k), where h = undo capacity (32) and q =
 
 The handwritten ADTs are the doubly linked list, circular-buffer queue and bounded stack. The leaderboard implements incremental insertion sort. Arrays, vectors and the pseudorandom generator use standard C++ facilities. The finite state machine (`GameStatus`) controls playing, paused, game over and won states. Linear traversal, coordinate mapping and input validation are supporting algorithmic techniques.
 
-Trees, heaps, graph traversal, BFS, DFS, recursion, binary search, merge sort and quicksort are not implemented. There is no need to add them unless they solve a meaningful gameplay problem.
+Trees, heaps, DFS, recursion, binary search, merge sort and quicksort are not implemented. Graph traversal and BFS are now implemented in v1.4.0. There is no need to add them unless they solve a meaningful gameplay problem.
 
 ## 9. Student exercises
 
@@ -143,3 +143,22 @@ Trees, heaps, graph traversal, BFS, DFS, recursion, binary search, merge sort an
 6. Compare the memory cost of saving full board snapshots against the small undo records used here.
 
 Run the tests in [the build guide](BUILD.md). The [DSA tests](../Tests/DsaTests.cpp) exercise node relinking, queue order, stack overflow, sorting, undo and randomized movement. The original inspiration remains [ConsoleSnake by SmartBoy-BR](https://github.com/SmartBoy-BR/ConsoleSnake); see [credits](../CREDITS.md).
+
+
+## 10. Advanced DSA: graph traversal and autopilot
+
+**Source:** [Pathfinding.h](../Headers/Pathfinding.h), [Pathfinding.cpp](../Sources/Pathfinding.cpp), [Game.cpp](../Sources/Game.cpp)
+
+The board is an implicit graph. Every cell is a vertex. A legal move connects it to a neighboring vertex. The top and bottom portals also connect two cells. There is no separate adjacency matrix: the four possible neighbors are generated when a vertex is visited.
+
+Breadth-first search (BFS) uses a vector with a moving read index as its FIFO worklist. A parent array marks visited cells and stores the predecessor of each cell. The first direction cannot reverse the snake. Current body cells are treated as obstacles, except the vacating tail may be a legal first step. When BFS reaches the food, following the parent links backward and reversing that sequence produces a shortest route on this static graph. The website can display that route and the number of expanded cells.
+
+If food is unreachable, flood-fill searches estimate the reachable area from each legal immediate move. Autopilot chooses a move with the largest estimated area, using deterministic direction order to break ties. It replans after every move. If no legal move exists, the game ends under its normal collision rules.
+
+Example: the head is at the top-center portal and food at the bottom-center portal. With portals enabled, BFS finds a one-move route rather than crossing the board. Without portals, it must find another route. This demonstrates the effect of graph edges on shortest paths.
+
+With V cells and E legal neighbor edges, BFS and the constant number of fallback flood fills take O(V + E) time and O(V) auxiliary space. Since each cell has at most four outgoing edges, E is O(V). Normal manual movement remains O(1); autopilot adds O(V) planning per step. The web snapshot can perform another search to visualize the next planned route.
+
+**Limitations:** the snake changes shape, food expires, and a static shortest path can lead into a trap. The heuristic does not solve a full search over future snake configurations and is not guaranteed to win. Assisted rounds are permanently marked practice. This is educational pathfinding, not machine learning.
+
+Exercises: trace BFS layer by layer on a 5×5 grid; reconstruct a route using parent indices; compare a portal shortcut to a normal route; explain why BFS is not a guarantee of survival. Run [PathfindingTests.cpp](../Tests/PathfindingTests.cpp) for examples.
