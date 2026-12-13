@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-enum class Key { Up, Down, Left, Right, Enter, Pause, Quit, Restart, End };
+enum class Key { Up, Down, Left, Right, Enter, Pause, Quit, Restart, Undo, End };
 
 // Stateful decoder handles ANSI arrow sequences split across reads.
 class KeyDecoder {

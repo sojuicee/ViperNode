@@ -42,6 +42,7 @@ std::vector<Key> KeyDecoder::feed(const std::string& bytes) {
             case 'p': case 'P': case ' ': keys.push_back(Key::Pause); break;
             case 'q': case 'Q': keys.push_back(Key::Quit); break;
             case 'r': case 'R': keys.push_back(Key::Restart); break;
+            case 'u': case 'U': keys.push_back(Key::Undo); break;
             case '\x04': keys.push_back(Key::End); break;
             default: break;
         }

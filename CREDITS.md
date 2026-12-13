@@ -2,7 +2,7 @@
 
 ## Original project and reference
 
-ViperNode v1.1.1 is an academic Data Structures and Algorithms (DSA) adaptation of ConsoleSnake, a C++ console Snake game by SmartBoy-BR. The original project served as both inspiration and the starting point for the adapted implementation. ViperNode is not presented as an entirely original implementation of that work.
+ViperNode v1.2.0 is an academic Data Structures and Algorithms (DSA) adaptation of ConsoleSnake, a C++ console Snake game by SmartBoy-BR. The original project served as both inspiration and the starting point for the adapted implementation. ViperNode is not presented as an entirely original implementation of that work.
 
 - Original project: **ConsoleSnake**
 - Original developer: **SmartBoy-BR** (GitHub username)
@@ -12,7 +12,7 @@ ViperNode v1.1.1 is an academic Data Structures and Algorithms (DSA) adaptation 
 
 ## Adaptation work
 
-The adaptation includes debugging, linked-list movement optimization, indexed grid occupancy and food spawning, improved collision detection and memory management, separation of the game engine from the console frontend, native Windows and POSIX terminal backends, automated tests and documentation. Version 1.1.1 adopts the ViperNode name without changing the gameplay engine.
+The adaptation includes debugging, linked-list movement optimization, indexed grid occupancy and food spawning, improved collision detection and memory management, separation of the game engine from the console frontend, native Windows and POSIX terminal backends, automated tests and documentation. Version 1.1.1 adopted the ViperNode name without changing the gameplay engine. Version 1.2.0 adds a handwritten doubly linked list, a FIFO direction queue, a LIFO undo stack and an insertion-sort session leaderboard.
 
 ## Copyright and licensing
 

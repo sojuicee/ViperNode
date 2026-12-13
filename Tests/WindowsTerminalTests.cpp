@@ -65,17 +65,17 @@ int main() {
             require((outputMode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0, "VT output mode");
             require(FlushConsoleInputBuffer(console.input) != 0, "Flush console input");
             terminal.draw("ViperNode test\nSecond line\n");
-            std::array<INPUT_RECORD, 15> events{
+            std::array<INPUT_RECORD, 16> events{
                 key(VK_UP), key(VK_DOWN), key(VK_LEFT), key(VK_RIGHT), key(VK_RETURN, L'\r'),
                 key('W', L'w'), key('A', L'A'), key('S', L's'), key('D', L'd'), key('P', L'p'),
-                key(VK_SPACE, L' '), key('R', L'R'), key('Q', L'q', false), key('Q', L'q'),
+                key(VK_SPACE, L' '), key('R', L'R'), key('U', L'u'), key('Q', L'q', false), key('Q', L'q'),
                 key('C', 3, true, LEFT_CTRL_PRESSED)
             };
             DWORD written = 0;
             require(WriteConsoleInputW(console.input, events.data(), static_cast<DWORD>(events.size()), &written) != 0
                 && written == static_cast<DWORD>(events.size()), "Inject key events");
             const std::vector<Key> expected{Key::Up, Key::Down, Key::Left, Key::Right, Key::Enter,
-                Key::Up, Key::Left, Key::Down, Key::Right, Key::Pause, Key::Pause, Key::Restart, Key::Quit, Key::End};
+                Key::Up, Key::Left, Key::Down, Key::Right, Key::Pause, Key::Pause, Key::Restart, Key::Undo, Key::Quit, Key::End};
             std::vector<Key> actual;
             for (int i = 0; i < 10 && actual.size() < expected.size(); ++i) {
                 const auto keys = terminal.readKeys(100);

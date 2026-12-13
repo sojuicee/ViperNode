@@ -1,3 +1,34 @@
+# ViperNode v1.2.0 technical audit
+
+The original audit below is a historical record. References to `std::list`, single pending input and old version names describe the earlier releases, not the current implementation. For current algorithms, see [Docs/DSA_GUIDE.md](Docs/DSA_GUIDE.md).
+
+
+## Current release verification
+
+Linux environment, GCC and Clang 17:
+
+| Check | Result |
+| --- | --- |
+| GCC Release build and CTest | 3/3 passed |
+| Clang Release build and CTest | 3/3 passed |
+| Clang ASan/UBSan with leak detection | 3/3 passed; no reported issues |
+| Existing engine regression tests | 8 groups, 1,227,481 checks passed |
+| Custom DSA tests | 6 groups including 4,000 randomized move/undo iterations |
+| POSIX interactive smoke test | Passed with both compilers; includes undo and leaderboard |
+| Core-only CMake build | 2/2 tests passed |
+| Direct Clang C++17 build and CLI help | Passed |
+| Native Windows and macOS | Not run; CI configuration and Windows tests included |
+
+## Design choices and limitations
+
+- The custom list owns its raw node pointers and deletes them in its destructor; copying is disabled to avoid double deletion. The engine therefore is not copyable. No allocation is needed for normal movement or undo.
+- The queue accepts two future turns and rejects a full queue, duplicate turns and reversals relative to the last buffered direction. Pause clears the buffer.
+- Undo is bounded to 32 successful moves, pauses the game, restores logical board and score state, clears input and marks the round as practice. It does not restore the PRNG state or free-cell order. Undo after a collision reverses the last successful move, not the failed collision attempt. Historical high score is not rewound.
+- The leaderboard stores ten completed ranked scores in the current session. Leaving or restarting a finished ranked round records it once. Practice and abandoned rounds do not count. It does not persist to disk and has no player accounts.
+- Windows/macOS native execution remains unverified; no Windows binary or browser build is included. The inherited console backend remains platform-specific, while the core remains platform-independent.
+- Upstream reuse permission remains unresolved. Attribution is preserved in the README, CREDITS, main menu and CLI help. No new license is asserted.
+
+
 # ViperNode — Historical v1.1.0 technical audit
 
 This report records the original v1.1.0 repair under the former name ConsoleSnake. The project was renamed ViperNode in v1.1.1. The upstream reference is SmartBoy-BR/ConsoleSnake. See `CREDITS.md` for provenance and licensing limitations. Version 1.1.1 supersedes its platform-support limitation by adding a Win32 terminal backend. See `CHANGELOG.md` and `README.md` for the current implementation and verification status. The historical v1.1.0 results below are retained for traceability.

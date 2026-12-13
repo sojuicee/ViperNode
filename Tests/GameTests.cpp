@@ -37,9 +37,10 @@ void testMovement() {
     CHECK(!g.queueDirection(Direction::Left));
     CHECK(!g.queueDirection(static_cast<Direction>(999)));
     CHECK(g.step().moved); CHECK(g.snake().head() == Point(5,3));
-    CHECK(g.queueDirection(Direction::Up)); CHECK(!g.queueDirection(Direction::Left));
+    CHECK(g.queueDirection(Direction::Up)); CHECK(g.queueDirection(Direction::Left));
+    CHECK(!g.queueDirection(Direction::Down)); // queue full
     CHECK(g.step().moved); CHECK(g.snake().head() == Point(5,2));
-    CHECK(g.queueDirection(Direction::Left)); CHECK(g.step().moved);
+    CHECK(g.step().moved);
     CHECK(g.queueDirection(Direction::Down)); CHECK(g.step().moved); // move into departing tail
     CHECK(g.snake().head() == Point(4,3)); verify(g);
 }
@@ -100,7 +101,12 @@ void testWinAndLevels() {
         if (g.score() >= 300 && g.score() < 600) { CHECK(g.level() == 2); CHECK(g.tickIntervalMs() == 225); }
     }
     CHECK(g.status() == GameStatus::Won); CHECK(g.snake().size() == 24); CHECK(g.score() == 1050); CHECK(g.grid().freeCount() == 0); CHECK(!g.food()); CHECK(g.level() == 4); CHECK(!g.step().moved);
-    g.reset(); CHECK(g.highScore() == 1050); CHECK(g.status() == GameStatus::Playing); verify(g);
+    const auto finalDirection = g.snake().direction();
+    CHECK(g.undo()); CHECK(g.status() == GameStatus::Paused); CHECK(g.snake().size() == 23);
+    CHECK(g.score() == 1000 && g.food().has_value()); verify(g);
+    g.togglePause(); g.queueDirection(finalDirection); CHECK(g.step().ate); CHECK(g.status() == GameStatus::Won);
+    g.reset(); CHECK(g.highScore() == 1050); CHECK(g.status() == GameStatus::Playing);
+    CHECK(g.leaderboard().size() == 0); verify(g);
 }
 void testSpeedCap() {
     GameConfig c; c.width = 12; c.height = 12; c.foodLifetimeMs = 10000000; c.portals = false;

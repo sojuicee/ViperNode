@@ -6,7 +6,7 @@
 int main(int argc, char** argv) {
     if (argc > 1) {
         if (argc == 2 && std::string_view(argv[1]) == "--help") {
-            std::cout << "ViperNode 1.1.1\nRun in an interactive terminal.\nWASD/arrows: move | P/space: pause | R: restart | Q: quit\nBased on ConsoleSnake by SmartBoy-BR\nhttps://github.com/SmartBoy-BR/ConsoleSnake\n";
+            std::cout << "ViperNode 1.2.0\nRun in an interactive terminal.\nWASD/arrows: move | P/space: pause | R: restart | U: undo | Q: quit\nBased on ConsoleSnake by SmartBoy-BR\nhttps://github.com/SmartBoy-BR/ConsoleSnake\n";
             return 0;
         }
         std::cerr << "Unknown argument. Use --help.\n";

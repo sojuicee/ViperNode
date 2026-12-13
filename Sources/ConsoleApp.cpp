@@ -35,14 +35,24 @@ public:
 };
 #endif
 
-std::string menu(bool start, int high) {
+std::string menu(int selection, int high) {
     std::ostringstream out;
-    out << "\x1b[1;36mVIPERNODE v1.1.1\x1b[0m\x1b[K\n\x1b[K\n"
-        << (start ? "> " : "  ") << "Start game\x1b[K\n"
-        << (!start ? "> " : "  ") << "Exit\x1b[K\n\x1b[K\n"
-        << "Session high score: " << high << "\x1b[K\n"
+    out << "\x1b[1;36mVIPERNODE v1.2.0\x1b[0m\x1b[K\n\x1b[K\n";
+    const char* options[]{"Start game", "Leaderboard", "Exit"};
+    for (int i = 0; i < 3; ++i)
+        out << (selection == i ? "> " : "  ") << options[i] << "\x1b[K\n";
+    out << "\x1b[K\nSession high score: " << high << "\x1b[K\n"
         << "W/S or arrows | Enter to select | Q quit\x1b[K\n"
         << "Based on ConsoleSnake by SmartBoy-BR\x1b[K\n";
+    return out.str();
+}
+std::string leaderboardFrame(const Leaderboard& board) {
+    std::ostringstream out;
+    out << "\x1b[1;36mSESSION LEADERBOARD\x1b[0m\x1b[K\n";
+    if (board.size() == 0) out << "No completed ranked rounds yet.\x1b[K\n";
+    for (std::size_t i = 0; i < board.size(); ++i)
+        out << i + 1 << ". " << board[i] << " points\x1b[K\n";
+    out << "Enter: menu | Q: quit\x1b[K\n";
     return out.str();
 }
 std::string gameFrame(const Game& game) {
@@ -58,7 +68,7 @@ std::string gameFrame(const Game& game) {
     if (game.portalsEnabled()) border[static_cast<std::size_t>(grid.portalX())] = 'O';
     std::ostringstream out;
     out << "\x1b[1;36mVIPERNODE\x1b[0m\x1b[K\n"
-        << "Score " << game.score() << " | Best " << game.highScore() << " | Level " << game.level() << "\x1b[K\n"
+        << "Score " << game.score() << " | Best " << game.highScore() << " | Level " << game.level() << (game.practice() ? " | Practice" : "") << "\x1b[K\n"
         << '+' << border << "+\x1b[K\n";
     for (const auto& row : cells) {
         out << '|';
@@ -76,10 +86,10 @@ std::string gameFrame(const Game& game) {
     if (game.status() == GameStatus::GameOver || game.status() == GameStatus::Won) {
         if (game.status() == GameStatus::Won) out << "\x1b[1;32mYOU WIN!\x1b[0m";
         else out << "\x1b[1;31mGAME OVER\x1b[0m: " << (game.collision() == Collision::Wall ? "wall" : "self collision");
-        out << "\x1b[K\nR replay | Enter menu | Q quit\x1b[K\n";
+        out << "\x1b[K\nU undo | R replay | Enter menu | Q quit\x1b[K\n";
     } else {
         out << (game.status() == GameStatus::Paused ? "PAUSED" : "WASD/arrows move | P pause | Q quit") << "\x1b[K\n";
-        out << "R restart | Speed " << game.tickIntervalMs() << " ms";
+        out << "R restart | U undo (" << game.undoCount() << ") | " << game.tickIntervalMs() << "ms";
         if (game.food()) out << " | Food " << (game.food()->remainingMs + 999LL) / 1000 << 's';
         out << "\x1b[K\n";
     }
@@ -99,11 +109,12 @@ int runConsoleApp() {
     config.width = std::min(config.width, columns - 2);
     config.height = std::min(config.height, rows - 7);
     Game game(config);
-    bool inMenu = true, start = true, dirty = true, quit = false;
+    bool inMenu = true, showingLeaderboard = false, dirty = true, quit = false;
+    int selection = 0;
     auto next = Clock::now() + Ms(game.tickIntervalMs());
     while (!interrupted && !quit) {
         if (dirty) {
-            terminal.draw(inMenu ? menu(start, game.highScore()) : gameFrame(game));
+            terminal.draw(showingLeaderboard ? leaderboardFrame(game.leaderboard()) : inMenu ? menu(selection, game.highScore()) : gameFrame(game));
             dirty = false;
         }
         const bool playing = !inMenu && game.status() == GameStatus::Playing;
@@ -111,21 +122,31 @@ int runConsoleApp() {
         const int timeout = playing ? static_cast<int>(std::clamp(remaining, decltype(remaining){0}, decltype(remaining){100})) : 100;
         for (const auto key : terminal.readKeys(timeout)) {
             if (key == Key::Quit || key == Key::End) { quit = true; break; }
+            if (showingLeaderboard) {
+                if (key == Key::Enter) { showingLeaderboard = false; dirty = true; break; }
+                continue;
+            }
             if (inMenu) {
-                if (key == Key::Up || key == Key::Down) { start = key == Key::Up; dirty = true; }
+                if (key == Key::Up) { selection = (selection + 2) % 3; dirty = true; }
+                else if (key == Key::Down) { selection = (selection + 1) % 3; dirty = true; }
                 else if (key == Key::Enter) {
-                    if (!start) { quit = true; break; }
+                    if (selection == 2) { quit = true; break; }
+                    if (selection == 1) { showingLeaderboard = true; dirty = true; break; }
                     game.reset(); inMenu = false; dirty = true;
                     next = Clock::now() + Ms(game.tickIntervalMs());
-                    break; // Don't apply queued menu keystrokes to a new game.
+                    break;
                 }
+                continue;
+            }
+            if (key == Key::Undo) {
+                if (game.undo()) { dirty = true; next = Clock::now() + Ms(game.tickIntervalMs()); }
                 continue;
             }
             if (key == Key::Restart) {
                 game.reset(); dirty = true; next = Clock::now() + Ms(game.tickIntervalMs()); break;
             }
             if (game.status() == GameStatus::GameOver || game.status() == GameStatus::Won) {
-                if (key == Key::Enter) { inMenu = true; start = true; dirty = true; break; }
+                if (key == Key::Enter) { game.finishRound(); inMenu = true; selection = 0; dirty = true; break; }
                 continue;
             }
             if (key == Key::Pause) { game.togglePause(); dirty = true; next = Clock::now() + Ms(game.tickIntervalMs()); continue; }

@@ -31,7 +31,7 @@ def run(binary, signal_exit=False):
         pending = pending.split(marker, 1)[1]
 
     try:
-        expect(b'VIPERNODE v1.1.1')
+        expect(b'VIPERNODE v1.2.0')
         expect(b'Start game')
         expect(b'Based on ConsoleSnake by SmartBoy-BR')
         if signal_exit:
@@ -45,12 +45,24 @@ def run(binary, signal_exit=False):
             time.sleep(0.35)
             os.write(master, b'r')
             expect(b'Score 0 | Best 0 | Level 1')
+            # Head moves right once; test undo and resume.
+            time.sleep(0.36)
+            os.write(master, b'u')
+            expect(b'Practice')
+            expect(b'PAUSED')
+            os.write(master, b'r')
+            expect(b'Score 0 | Best 0 | Level 1')
             # Head moves right once; turn up off the center portal.
             time.sleep(0.36)
             os.write(master, b'\x1b[')
             time.sleep(0.02)
             os.write(master, b'A')
             expect(b'GAME OVER', 4)
+            os.write(master, b'\r')
+            expect(b'Start game')
+            os.write(master, b's\r')
+            expect(b'SESSION LEADERBOARD')
+            expect(b'1. ')
             os.write(master, b'\r')
             expect(b'Start game')
             os.write(master, b's\r')
@@ -69,4 +81,4 @@ if __name__ == '__main__':
     binary = sys.argv[1] if len(sys.argv) > 1 else './build/ViperNode'
     run(binary)
     run(binary, signal_exit=True)
-    print('Interactive menu, movement, pause, restart, game over, quit, signal and terminal restoration passed.')
+    print('Interactive menu, movement, pause, undo, restart, game over, leaderboard, quit, signal and terminal restoration passed.')

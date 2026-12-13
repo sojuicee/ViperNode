@@ -15,6 +15,7 @@ Game::Game(GameConfig config, std::uint32_t seed)
     reset();
 }
 void Game::reset() {
+    finishRound();
     grid_.reset();
     const Point head{std::max(config_.width / 2, config_.initialLength - 1), config_.height / 2};
     snake_.reset(head, static_cast<std::size_t>(config_.initialLength));
@@ -22,7 +23,10 @@ void Game::reset() {
     status_ = GameStatus::Playing;
     collision_ = Collision::None;
     score_ = 0;
-    pendingDirection_.reset();
+    pendingDirections_.clear();
+    history_.clear();
+    practice_ = false;
+    roundRecorded_ = false;
     if (config_.initialFood) {
         const auto p = *config_.initialFood;
         if (!grid_.contains(p) || grid_.occupied(p)) throw std::invalid_argument("Initial food must be on a free cell");
@@ -34,12 +38,13 @@ void Game::spawnFood() {
     else { food_.reset(); status_ = GameStatus::Won; }
 }
 bool Game::queueDirection(Direction d) noexcept {
-    if (status_ != GameStatus::Playing || pendingDirection_ || d == snake_.direction() || opposite(d, snake_.direction()) || directionOffset(d) == Point{}) return false;
-    pendingDirection_ = d;
-    return true;
+    if (status_ != GameStatus::Playing || directionOffset(d) == Point{}) return false;
+    const auto last = pendingDirections_.empty() ? snake_.direction() : pendingDirections_.back();
+    if (d == last || opposite(d, last)) return false;
+    return pendingDirections_.push(d);
 }
 void Game::togglePause() noexcept {
-    if (status_ == GameStatus::Playing) { status_ = GameStatus::Paused; pendingDirection_.reset(); }
+    if (status_ == GameStatus::Playing) { status_ = GameStatus::Paused; pendingDirections_.clear(); }
     else if (status_ == GameStatus::Paused) status_ = GameStatus::Playing;
 }
 int Game::level() const noexcept {
@@ -50,8 +55,7 @@ StepResult Game::step() {
     StepResult result;
     if (status_ != GameStatus::Playing) return result;
     const int elapsed = tickIntervalMs();
-    const auto d = pendingDirection_.value_or(snake_.direction());
-    pendingDirection_.reset();
+    const auto d = pendingDirections_.empty() ? snake_.direction() : pendingDirections_.pop();
     const auto raw = snake_.head() + directionOffset(d);
     const auto next = config_.portals ? grid_.resolvePortal(raw) : raw;
     const bool grow = food_ && next == food_->position;
@@ -60,13 +64,16 @@ StepResult Game::step() {
     if (result.collision != Collision::None) {
         collision_ = result.collision;
         status_ = GameStatus::GameOver;
+        pendingDirections_.clear();
         return result; // Do not corrupt the last valid board.
     }
     // Change the list first, so a growth allocation failure leaves the grid intact.
     const auto oldTail = snake_.tail();
+    const UndoRecord previous{oldTail, snake_.direction(), food_, score_, grow};
     snake_.move(next, d, grow);
     if (!grow) grid_.release(oldTail);
     grid_.occupy(next);
+    history_.push(previous);
     result.moved = true;
     result.teleported = raw != next;
     if (grow) {
@@ -83,4 +90,27 @@ StepResult Game::step() {
         }
     }
     return result;
+}
+
+void Game::finishRound() noexcept {
+    if (status_ != GameStatus::GameOver && status_ != GameStatus::Won) return;
+    if (roundRecorded_) return;
+    if (!practice_) leaderboard_.record(score_);
+    roundRecorded_ = true;
+    history_.clear();
+}
+bool Game::undo() {
+    if (history_.empty() || roundRecorded_) return false;
+    const auto previous = history_.pop();
+    const auto head = snake_.head();
+    grid_.release(head);
+    if (!previous.grew) grid_.occupy(previous.oldTail);
+    snake_.undoMove(previous.oldTail, previous.previousDirection, previous.grew);
+    food_ = previous.food;
+    score_ = previous.score;
+    collision_ = Collision::None;
+    pendingDirections_.clear();
+    status_ = GameStatus::Paused;
+    practice_ = true;
+    return true;
 }

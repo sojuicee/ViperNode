@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ViperNode VERSION 1.1.1 LANGUAGES CXX)
+project(ViperNode VERSION 1.2.0 LANGUAGES CXX)
 
 option(VIPERNODE_BUILD_CONSOLE "Build the native terminal application" ON)
 option(VIPERNODE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
@@ -47,6 +47,10 @@ if(BUILD_TESTING)
     target_link_libraries(vipernode_tests PRIVATE vipernode_core)
     vipernode_target_options(vipernode_tests)
     add_test(NAME vipernode_core_tests COMMAND vipernode_tests)
+    add_executable(vipernode_dsa_tests Tests/DsaTests.cpp)
+    target_link_libraries(vipernode_dsa_tests PRIVATE vipernode_core)
+    vipernode_target_options(vipernode_dsa_tests)
+    add_test(NAME vipernode_dsa_tests COMMAND vipernode_dsa_tests)
 endif()
 
 if(BUILD_TESTING AND VIPERNODE_BUILD_CONSOLE)

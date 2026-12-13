@@ -2,6 +2,9 @@
 #include "Food.h"
 #include "GridMap.h"
 #include "Snake.h"
+#include "BoundedQueue.h"
+#include "BoundedStack.h"
+#include "Leaderboard.h"
 #include <cstdint>
 #include <optional>
 #include <random>
@@ -32,7 +35,18 @@ class Game {
     Snake snake_;
     std::mt19937 rng_;
     std::optional<Food> food_;
-    std::optional<Direction> pendingDirection_;
+    BoundedQueue<Direction, 2> pendingDirections_;
+    struct UndoRecord {
+        Point oldTail;
+        Direction previousDirection;
+        std::optional<Food> food;
+        int score;
+        bool grew;
+    };
+    BoundedStack<UndoRecord, 32> history_;
+    Leaderboard leaderboard_;
+    bool practice_ = false;
+    bool roundRecorded_ = false;
     GameStatus status_ = GameStatus::Playing;
     int score_ = 0;
     int highScore_ = 0;
@@ -43,6 +57,11 @@ public:
     void reset(); // Preserves session high score and PRNG state.
     bool queueDirection(Direction direction) noexcept;
     void togglePause() noexcept;
+    bool undo();
+    void finishRound() noexcept;
+    bool practice() const noexcept { return practice_; }
+    std::size_t undoCount() const noexcept { return history_.size(); }
+    const Leaderboard& leaderboard() const noexcept { return leaderboard_; }
     StepResult step(); // Exactly one logical movement tick; paused/finished = no-op.
     int tickIntervalMs() const noexcept;
     int level() const noexcept;

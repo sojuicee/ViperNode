@@ -1,5 +1,4 @@
 #include "Snake.h"
-#include <iterator>
 
 Point directionOffset(Direction d) noexcept {
     switch (d) {
@@ -25,9 +24,17 @@ void Snake::move(Point next, Direction direction, bool grow) {
         body_.push_front({next});
     } else {
         // Reuse the old tail node. No traversal or allocation on normal moves.
-        auto tailNode = std::prev(body_.end());
-        tailNode->position = next;
-        body_.splice(body_.begin(), body_, tailNode);
+        body_.back().position = next;
+        body_.moveBackToFront();
     }
     direction_ = direction;
+}
+
+void Snake::undoMove(Point oldTail, Direction previous, bool grew) noexcept {
+    if (grew) body_.pop_front();
+    else {
+        body_.front().position = oldTail;
+        body_.moveFrontToBack();
+    }
+    direction_ = previous;
 }

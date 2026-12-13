@@ -1,5 +1,14 @@
 # ViperNode changelog
 
+## v1.2.0 - DSA enhancement
+
+- Replaced `std::list` with an owning handwritten doubly linked list. Retained constant-time tail-to-head movement.
+- Added a two-turn circular FIFO queue, a 32-move LIFO undo stack and a top-ten session leaderboard using incremental insertion sort.
+- Added U to undo (pauses the game). Practice rounds are excluded from ranking. Undo restores the board and current score but not the random generator or historical high score.
+- Updated Windows and POSIX keyboard handling, menu, help and automated tests.
+- Simplified README and added separate student DSA and build guides in `Docs/`. Retained upstream attribution.
+- Retained native platform backends and CI workflow. See AUDIT.md for verification and limitations.
+
 ## v1.1.1 - ViperNode branding and native cross-platform console compatibility
 
 ### Branding and attribution
