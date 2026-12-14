@@ -4,7 +4,9 @@
 - Restore POSIX terminal modes with `TCSAFLUSH`, retry interrupted restoration, and report failures. This targets Darwin's pending-input behavior.
 - Keep strict terminal restoration assertions and report the exact differing settings.
 - Update GitHub Actions to Node.js 24-compatible action versions and synchronize release metadata.
-- No changes to gameplay, DSA algorithms, visual design, stored scores or original attribution.
+- Drain pending PTY output before waiting for the console process to exit.
+- Constrain the game arena to its container on narrow screens; strengthen the browser overflow checks against the configured viewport.
+- No changes to gameplay, DSA algorithms, stored scores or original attribution.
 
 # v1.4.1 — Branding and source readability
 

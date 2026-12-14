@@ -20,6 +20,14 @@
 - Emscripten is not installed here; actual v1.4.2 WASM, Chromium/WebKit, PWA and real-device execution remain pending. The previous CI run skipped web because of native failures.
 - No compiled executable or WASM is bundled. Original upstream reuse permission is unresolved; do not publish without authorization.
 
+## v1.4.2 follow-up: responsive layout
+
+- The owner’s GitHub Actions run #3 passed Windows, macOS and Ubuntu builds, native packaging, Emscripten compilation, WASM tests and the Chromium browser checks. The WebKit iPhone overflow assertion failed; the final web artifact was not uploaded.
+- Reproduced the original layout overflow in local Chromium using the actual HTML and CSS with representative ready-state text and canvas sizing. The 200px minimum arena height combined with the 45:23 aspect ratio expanded the auto width to about 391px. At a 390px viewport, the document scroll width was 417px.
+- Set the arena width to 100% to retain the minimum height without widening the containing panel. No clipping or global overflow hiding was added.
+- Static layout checks in Chromium passed at 320, 375, 390, 414, 560, 768, 920 and 1440px after the change. The browser smoke test now uses the configured viewport and document client width, checks the arena boundary, adds a 320px check and repeats the check when paused.
+- WebKit is not installed in this environment and the full WASM browser integration test was not rerun locally. The updated GitHub Actions run is needed to verify the actual iPhone emulation and final web artifact.
+
 ## Historical v1.4.1 verification
 
 This patch changes branding, formatting and favicon assets. It retains the v1.4.0 gameplay, C++ DSA engine, local storage keys, and install/download behavior.

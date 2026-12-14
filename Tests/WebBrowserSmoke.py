@@ -9,6 +9,32 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def assert_no_horizontal_overflow(page):
+    dimensions = page.evaluate("""() => {
+        const root = document.documentElement;
+        const arena = document.querySelector('.arena').getBoundingClientRect();
+        const panel = document.querySelector('.game-panel').getBoundingClientRect();
+        return {
+            scrollWidth: root.scrollWidth,
+            clientWidth: root.clientWidth,
+            innerWidth: window.innerWidth,
+            arenaWidth: arena.width,
+            panelWidth: panel.width,
+            arenaRight: arena.right,
+            panelRight: panel.right
+        };
+    }""")
+    viewport_width = page.viewport_size['width']
+    # Mobile browsers can enlarge innerWidth to fit overflowing content.
+    # Compare against the actual configured viewport, not the enlarged width.
+    assert dimensions['scrollWidth'] <= min(viewport_width, dimensions['clientWidth']), (
+        f'Horizontal overflow at {viewport_width}px: {dimensions}'
+    )
+    assert dimensions['arenaRight'] <= dimensions['panelRight'], (
+        f'Game arena exceeds its panel at {viewport_width}px: {dimensions}'
+    )
+
+
 def test(directory, chromium, screenshots, webkit=False):
 
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -73,7 +99,11 @@ def test(directory, chromium, screenshots, webkit=False):
             mobile = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=1, has_touch=True, is_mobile=True)
             mobile.goto(url)
             expect(mobile.locator('#overlay-title')).to_have_text('Ready to play?', timeout=15000)
-            assert mobile.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Mobile horizontal overflow'
+            assert_no_horizontal_overflow(mobile)
+            mobile.set_viewport_size({'width': 320, 'height': 700})
+            assert_no_horizontal_overflow(mobile)
+            mobile.set_viewport_size({'width': 390, 'height': 844})
+            assert_no_horizontal_overflow(mobile)
             if screenshots:
                 mobile.screenshot(path=str(screenshots / 'mobile.png'), full_page=True)
             mobile.locator('#overlay-primary').tap()
@@ -83,6 +113,7 @@ def test(directory, chromium, screenshots, webkit=False):
             expect(mobile.locator('#undo-count')).not_to_have_text('0', timeout=4000)
             mobile.locator('#pause').tap()
             expect(mobile.locator('#overlay-title')).to_have_text('Paused')
+            assert_no_horizontal_overflow(mobile)
             mobile.close()
             browser.close()
             if webkit:
@@ -90,11 +121,12 @@ def test(directory, chromium, screenshots, webkit=False):
                 phone = safari.new_page(**pw.devices['iPhone 13'])
                 phone.goto(url)
                 expect(phone.locator('#overlay-title')).to_have_text('Ready to play?', timeout=20000)
-                assert phone.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'iPhone layout overflow'
+                assert_no_horizontal_overflow(phone)
                 phone.locator('#overlay-primary').tap()
                 phone.locator('[data-dir="0"]').tap()
                 phone.locator('#pause').tap()
                 expect(phone.locator('#overlay-title')).to_have_text('Paused')
+                assert_no_horizontal_overflow(phone)
                 safari.close()
     finally:
         server.shutdown()

@@ -241,6 +241,8 @@ h3 {
 
 .arena {
   position: relative;
+  /* Keep the aspect ratio from expanding the width when min-height applies. */
+  width: 100%;
   aspect-ratio: 45/21;
   background: #101a14;
   border: 1px solid #435642;
