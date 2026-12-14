@@ -13,7 +13,7 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure (Windows/Linux)
         if: runner.os != 'macOS'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -35,27 +35,28 @@ jobs:
         run: python3 Scripts/package_native.py macos build/ViperNode
       - name: Upload Windows executable
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ViperNode-Windows
-          path: native-packages/ViperNode-v1.4.1-windows.zip
+          path: native-packages/ViperNode-v1.4.2-windows.zip
           if-no-files-found: error
       - name: Upload macOS archive
         if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ViperNode-macOS
-          path: native-packages/ViperNode-v1.4.1-macos.zip
+          path: native-packages/ViperNode-v1.4.2-macos.zip
           if-no-files-found: error
   web:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Build WebAssembly with Emscripten
@@ -73,12 +74,12 @@ jobs:
           node Tests/PreferencesTests.mjs
           node Tests/WebWasmSmoke.mjs build-web
       - name: Fetch Windows native archive
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: ViperNode-Windows
           path: native-packages
       - name: Fetch macOS native archive
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: ViperNode-macOS
           path: native-packages
@@ -91,7 +92,7 @@ jobs:
       - name: Test desktop and mobile browser UI
         run: python Tests/WebBrowserSmoke.py --directory build-web --webkit
       - name: Upload tested static web build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ViperNode-Web
           path: build-web/

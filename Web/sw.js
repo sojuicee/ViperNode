@@ -1,6 +1,6 @@
 // build_web.py replaces the token with a hash of the compiled app files.
 const PREFIX = "vipernode:" + self.registration.scope + ":";
-const CACHE = PREFIX + "1.4.1-__BUILD_ID__";
+const CACHE = PREFIX + "1.4.2-__BUILD_ID__";
 const FILES = [
   "./",
   "./index.html",

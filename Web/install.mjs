@@ -54,7 +54,7 @@ const allowed = { windows: "Windows x64 (.zip)", macos: "macOS universal (.zip)"
     let count = 0;
     for (const key of Object.keys(allowed)) {
       const filename = entries[key];
-      if (filename !== `ViperNode-v1.4.1-${key}.zip`)
+      if (filename !== `ViperNode-v1.4.2-${key}.zip`)
         continue;
       const a = document.createElement("a");
       a.href = "./downloads/" + filename;

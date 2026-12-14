@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ViperNode VERSION 1.4.1 LANGUAGES CXX)
+project(ViperNode VERSION 1.4.2 LANGUAGES CXX)
 
 option(VIPERNODE_BUILD_CONSOLE "Build the native terminal application" ON)
 option(VIPERNODE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)

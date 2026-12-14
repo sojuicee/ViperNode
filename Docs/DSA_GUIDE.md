@@ -1,6 +1,6 @@
 # Learn DSA with ViperNode
 
-Version 1.4.1 | Student learning notes
+Version 1.4.2 | Student learning notes
 
 DSA stands for Data Structures and Algorithms. A data structure organizes information. An algorithm is a sequence of steps that solves a problem. ViperNode uses both to control the snake, handle keyboard input, undo moves and rank scores. Both the terminal and web editions use the same handwritten C++ data structures. WebAssembly runs those C++ algorithms in the browser; JavaScript only connects controls and renders snapshots.
 

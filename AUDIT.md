@@ -1,4 +1,26 @@
-# ViperNode v1.4.1 release verification
+# ViperNode v1.4.2 release verification
+
+## CI findings and fixes
+
+- Windows: MSVC reported C2039/C3861 for `std::to_string` in `Tests/DsaTests.cpp`; explicit `<string>` inclusion fixes the missing declaration. Remaining diagnostics in the supplied log cascade from that error.
+- macOS: universal compilation and CTest succeeded, but the POSIX smoke test failed its exact terminal-mode restoration assertion. Darwin's XNU tty code sets PENDIN when returning to canonical mode unless the flush operation is used. The destructor now uses TCSAFLUSH, retries EINTR, and attempts immediate restoration if that fails. The exact cause on the runner remains a hypothesis until rerun because its original log did not print differing fields.
+- The smoke test checks that interactive input is enabled and reports all differing terminal attributes after exit; no assertion is suppressed. Normal quit and signal exit remain covered.
+- Actions updated to Node.js 24-compatible versions: checkout v5, setup-node v5, setup-python v6, upload-artifact v6, download-artifact v7. No automatic deployment enabled; native builds still gate the packaged web artifact.
+
+## Verified for v1.4.2 (Linux)
+
+- GCC and Clang Release builds: all five CTest suites passed on each.
+- POSIX interactive smoke test passed with both compilers, including strict terminal restoration and SIGINT.
+- JavaScript client and preference tests passed. Release metadata and favicon tests passed.
+- Core gameplay and DSA sources unchanged. Existing browser storage keys, creator branding, formatting configuration, and upstream attribution retained.
+
+## Pending verification
+
+- The revised Windows/MSVC build, macOS terminal behavior and native packaging must pass a new GitHub Actions run. Linux testing cannot verify those platform fixes.
+- Emscripten is not installed here; actual v1.4.2 WASM, Chromium/WebKit, PWA and real-device execution remain pending. The previous CI run skipped web because of native failures.
+- No compiled executable or WASM is bundled. Original upstream reuse permission is unresolved; do not publish without authorization.
+
+## Historical v1.4.1 verification
 
 This patch changes branding, formatting and favicon assets. It retains the v1.4.0 gameplay, C++ DSA engine, local storage keys, and install/download behavior.
 

@@ -31,9 +31,11 @@ def run(binary, signal_exit=False):
         pending = pending.split(marker, 1)[1]
 
     try:
-        expect(b'VIPERNODE v1.4.1')
+        expect(b'VIPERNODE v1.4.2')
         expect(b'Start game')
         expect(b'Based on ConsoleSnake by SmartBoy-BR')
+        active = termios.tcgetattr(slave)
+        assert not (active[3] & (termios.ICANON | termios.ECHO)), 'Game input mode not enabled'
         if signal_exit:
             proc.send_signal(signal.SIGINT)
         else:
@@ -66,9 +68,18 @@ def run(binary, signal_exit=False):
             os.write(master, b'\r')
             expect(b'Start game')
             os.write(master, b's\r')
-        assert proc.wait(timeout=4) == 0
+        # Drain PTY output before waiting: TCSAFLUSH can block until the
+        # terminal reader consumes pending output (notably on macOS).
         expect(b'\x1b[?1049l')
-        assert termios.tcgetattr(slave) == original, 'Terminal mode not restored'
+        assert proc.wait(timeout=4) == 0
+        restored = termios.tcgetattr(slave)
+        names = ('iflag', 'oflag', 'cflag', 'lflag', 'ispeed', 'ospeed', 'cc')
+        differences = [
+            f'{name}: {before!r} -> {after!r}'
+            for name, before, after in zip(names, original, restored)
+            if before != after
+        ]
+        assert not differences, 'Terminal mode not restored: ' + '; '.join(differences)
     finally:
         if proc.poll() is None:
             proc.kill()

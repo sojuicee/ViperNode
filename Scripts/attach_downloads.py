@@ -19,7 +19,7 @@ def main():
     target.mkdir(exist_ok=True)
     entries = {}
     for platform, binary in [('windows', 'ViperNode.exe'), ('macos', 'ViperNode.command')]:
-        name = f'ViperNode-v1.4.1-{platform}.zip'
+        name = f'ViperNode-v1.4.2-{platform}.zip'
         src = a.packages / name
         if not src.is_file():
             continue
@@ -37,7 +37,7 @@ def main():
             digest.update(file.name.encode())
             digest.update(file.read_bytes())
     import re
-    sw.write_text(re.sub('1\\.4\\.1-[0-9a-f]{16}', '1.4.1-' + digest.hexdigest()[:16], sw.read_text()), encoding='utf-8')
+    sw.write_text(re.sub('1\\.4\\.2-[0-9a-f]{16}', '1.4.2-' + digest.hexdigest()[:16], sw.read_text()), encoding='utf-8')
     print('Attached native downloads:', ', '.join(entries) or 'none')
 
 if __name__ == '__main__':

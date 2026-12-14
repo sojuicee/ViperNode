@@ -1,4 +1,4 @@
-# ViperNode v1.4.1
+# ViperNode v1.4.2
 
 ViperNode is a Snake game powered by C++ and built for a Data Structures and Algorithms (DSA) course. Eat food, grow, use portals, and avoid collisions. Play yourself or watch the autopilot find a route using breadth-first search.
 

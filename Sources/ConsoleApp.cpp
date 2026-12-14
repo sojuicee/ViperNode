@@ -46,7 +46,7 @@ public:
 
 std::string menu(int selection, int high) {
   std::ostringstream out;
-  out << "\x1b[1;36mVIPERNODE v1.4.1\x1b[0m\x1b[K\n\x1b[K\n";
+  out << "\x1b[1;36mVIPERNODE v1.4.2\x1b[0m\x1b[K\n\x1b[K\n";
   const char *options[]{"Start game", "Leaderboard", "Exit"};
   for (int i = 0; i < 3; ++i)
     out << (selection == i ? "> " : "  ") << options[i] << "\x1b[K\n";

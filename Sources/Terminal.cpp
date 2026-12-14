@@ -7,6 +7,7 @@
 #include <string_view>
 #else
 #include <cerrno>
+#include <cstdio>
 #include <iostream>
 #include <poll.h>
 #include <sys/ioctl.h>
@@ -231,7 +232,20 @@ Terminal::Terminal() {
 }
 Terminal::~Terminal() {
   if (active_) {
-    tcsetattr(STDIN_FILENO, TCSANOW, &saved_);
+    // Discard queued gameplay input and avoid Darwin's PENDIN flag when
+    // switching back to canonical mode. Retry if a signal interrupts cleanup.
+    int result;
+    do {
+      result = tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved_);
+    } while (result == -1 && errno == EINTR);
+    if (result == -1) {
+      // Best-effort immediate restoration if draining the terminal fails.
+      do {
+        result = tcsetattr(STDIN_FILENO, TCSANOW, &saved_);
+      } while (result == -1 && errno == EINTR);
+      if (result == -1)
+        std::perror("ViperNode: cannot restore terminal settings");
+    }
     std::cout << "\x1b[0m\x1b[?25h\x1b[?1049l" << std::flush;
   }
 }

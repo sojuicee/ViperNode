@@ -107,4 +107,4 @@ To attach existing verified packages locally, put them in `native-packages/` and
 
 ## Release verification
 
-Version 1.4.0 compiled successfully with Emscripten 4.0.7 on the project owner’s Mac. Version 1.4.1 native C++ and JavaScript regression tests passed on Linux. Rebuild and test v1.4.1 with the steps above. Actual gameplay in the browser, mobile installation, offline behavior and native Windows/macOS downloads still require platform verification. This source archive is not a ready-to-install binary release.
+Version 1.4.0 compiled successfully with Emscripten 4.0.7 on the project owner’s Mac. Version 1.4.1 native C++ and JavaScript regression tests passed on Linux. Rebuild and test v1.4.2 with the steps above. Actual gameplay in the browser, mobile installation, offline behavior and native Windows/macOS downloads still require platform verification. This source archive is not a ready-to-install binary release.

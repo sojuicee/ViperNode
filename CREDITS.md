@@ -2,7 +2,7 @@
 
 ## Original project and reference
 
-ViperNode v1.4.1 is an academic Data Structures and Algorithms (DSA) adaptation of ConsoleSnake, a C++ console Snake game by SmartBoy-BR. The original project served as both inspiration and the starting point for the adapted implementation. ViperNode is not presented as an entirely original implementation of that work.
+ViperNode v1.4.2 is an academic Data Structures and Algorithms (DSA) adaptation of ConsoleSnake, a C++ console Snake game by SmartBoy-BR. The original project served as both inspiration and the starting point for the adapted implementation. ViperNode is not presented as an entirely original implementation of that work.
 
 - Original project: **ConsoleSnake**
 - Original developer: **SmartBoy-BR** (GitHub username)
